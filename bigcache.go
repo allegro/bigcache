@@ -190,7 +190,7 @@ func (c *BigCache) Delete(key string) error {
 	}
 	hashedKey := c.hash.Sum64(key)
 	shard := c.getShard(hashedKey)
-	return shard.del(hashedKey)
+	return shard.del(key, hashedKey)
 }
 
 // Reset empties all cache shards

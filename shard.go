@@ -232,7 +232,7 @@ func (s *cacheShard) append(key string, hashedKey uint64, entry []byte) error {
 	return err
 }
 
-func (s *cacheShard) del(hashedKey uint64) error {
+func (s *cacheShard) del(key string, hashedKey uint64) error {
 	// Optimistic pre-check using only readlock
 	s.lock.RLock()
 	{
@@ -269,6 +269,11 @@ func (s *cacheShard) del(hashedKey uint64) error {
 			s.lock.Unlock()
 			s.delmiss()
 			return err
+		}
+		if !compareKeyFromEntry(wrappedEntry, key) {
+			s.lock.Unlock()
+			s.delmiss()
+			return ErrEntryNotFound
 		}
 
 		delete(s.hashmap, hashedKey)

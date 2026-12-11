@@ -1125,6 +1125,29 @@ func TestHashCollision(t *testing.T) {
 	assertEqual(t, cache.Stats().Collisions, int64(1))
 }
 
+func TestDeleteDoesNotRemoveCollidingKey(t *testing.T) {
+	t.Parallel()
+
+	cache, err := New(context.Background(), Config{
+		Shards: 1,
+		Hasher: hashStub(5),
+	})
+	noError(t, err)
+	t.Cleanup(func() { noError(t, cache.Close()) })
+
+	value := []byte("value")
+	noError(t, cache.Set("liquid", value))
+	assertEqual(t, ErrEntryNotFound, cache.Delete("costarring"))
+
+	got, err := cache.Get("liquid")
+	noError(t, err)
+	assertEqual(t, value, got)
+
+	noError(t, cache.Delete("liquid"))
+	_, err = cache.Get("liquid")
+	assertEqual(t, ErrEntryNotFound, err)
+}
+
 func TestNilValueCaching(t *testing.T) {
 	t.Parallel()
 
