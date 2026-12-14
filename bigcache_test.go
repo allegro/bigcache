@@ -1635,6 +1635,31 @@ func TestBigCache_KeyTooLong(t *testing.T) {
 	assertEqual(t, []byte("valid"), val)
 }
 
+func TestResetClearsStats(t *testing.T) {
+	cache, err := NewBigCache(DefaultConfig(time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := cache.Set("key", []byte("value")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cache.Get("key"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cache.Get("missing"); err == nil {
+		t.Fatal("expected missing key error")
+	}
+	if err := cache.Reset(); err != nil {
+		t.Fatal(err)
+	}
+
+	stats := cache.Stats()
+	if stats.Hits != 0 || stats.Misses != 0 || stats.DelHits != 0 || stats.DelMisses != 0 || stats.Collisions != 0 {
+		t.Fatalf("Reset() did not clear statistics: %+v", stats)
+	}
+}
+
 func TestGetInto(t *testing.T) {
 	cfg := Config{Shards: 1, LifeWindow: time.Minute, MaxEntriesInWindow: 16, MaxEntrySize: 1024, HardMaxCacheSize: 1, StatsEnabled: true}
 	cache, err := New(context.Background(), cfg)
