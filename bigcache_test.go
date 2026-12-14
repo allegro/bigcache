@@ -224,6 +224,19 @@ func TestNewBigcacheValidation(t *testing.T) {
 	}
 }
 
+func TestNewRejectsNegativeShardCount(t *testing.T) {
+	t.Parallel()
+
+	minInt := -int(^uint(0)>>1) - 1
+	cache, err := New(context.Background(), Config{Shards: minInt})
+
+	assertEqual(t, (*BigCache)(nil), cache)
+	if err == nil {
+		t.Fatal("expected an error for negative shard count")
+	}
+	assertEqual(t, "Shards number must be power of two", err.Error())
+}
+
 func TestEntryNotFound(t *testing.T) {
 	t.Parallel()
 
