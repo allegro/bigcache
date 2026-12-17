@@ -3,6 +3,8 @@ package bigcache
 import (
 	"testing"
 	"time"
+
+	"github.com/allegro/bigcache/v3/queue"
 )
 
 func TestShardOnEvictWithShortEntries(t *testing.T) {
@@ -85,22 +87,21 @@ func TestShardSetWithShortEntriesOnNoSpace(t *testing.T) {
 
 	clock := &mockedClock{value: 1000}
 	cfg := DefaultConfig(10 * time.Second)
-	cfg.MaxEntrySize = 50
-	cfg.HardMaxCacheSize = 1
-	cfg.Shards = 1
-	cfg.MaxEntriesInWindow = 10
 	shard := initNewShard(cfg, func(wrappedEntry []byte, reason RemoveReason) {}, clock)
-
-	for length := 0; length < headersSizeInBytes; length++ {
-		_, _ = shard.entries.Push(make([]byte, length))
+	// The wrapped value fits only after both short entries are evicted.
+	shard.entries = *queue.NewBytesQueue(64, 64, false)
+	for _, dummy := range [][]byte{nil, {1, 2, 3, 4}} {
+		_, err := shard.entries.Push(dummy)
+		noError(t, err)
 	}
 
-	for i := 0; i < 20; i++ {
-		err := shard.set("key", uint64(i), make([]byte, 40))
-		if err == nil {
-			break
-		}
-	}
+	value := make([]byte, 40)
+	noError(t, shard.set("key", 1, value))
+	assertEqual(t, 1, shard.entries.Len())
+
+	got, err := shard.get("key", 1)
+	noError(t, err)
+	assertEqual(t, value, got)
 }
 
 func TestShardRemoveOldestEntryWithShortEntry(t *testing.T) {
