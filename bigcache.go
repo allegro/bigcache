@@ -71,6 +71,10 @@ func newBigCache(ctx context.Context, config Config, clock clock) (*BigCache, er
 	if config.HardMaxCacheSize < 0 {
 		return nil, errors.New("HardMaxCacheSize must be >= 0")
 	}
+	maxInt := int(^uint(0) >> 1)
+	if config.MaxEntrySize > 0 && config.initialShardSize() > maxInt/config.MaxEntrySize {
+		return nil, errors.New("initial cache size overflows int")
+	}
 
 	lifeWindowSeconds := uint64(config.LifeWindow.Seconds())
 	if config.CleanWindow > 0 && lifeWindowSeconds == 0 {
