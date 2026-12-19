@@ -1822,3 +1822,22 @@ func BenchmarkGetIntoLargeEntry(b *testing.B) {
 		})
 	}
 }
+
+func TestKeyMetadataTooLongKey(t *testing.T) {
+	cache, err := New(context.Background(), Config{
+		Shards:             1,
+		LifeWindow:         time.Minute,
+		MaxEntriesInWindow: 1,
+		MaxEntrySize:       16,
+		StatsEnabled:       true,
+		Hasher:             hashStub(1),
+	})
+	noError(t, err)
+	defer cache.Close()
+	noError(t, cache.Set("valid", []byte("value")))
+	_, err = cache.Get("valid")
+	noError(t, err)
+
+	metadata := cache.KeyMetadata(strings.Repeat("x", maxKeyLength+1))
+	assertEqual(t, uint32(0), metadata.RequestCount)
+}

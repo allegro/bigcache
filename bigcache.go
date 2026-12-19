@@ -256,6 +256,9 @@ func (c *BigCache) Stats() Stats {
 
 // KeyMetadata returns number of times a cached resource was requested.
 func (c *BigCache) KeyMetadata(key string) Metadata {
+	if len(key) > maxKeyLength {
+		return Metadata{}
+	}
 	hashedKey := c.hash.Sum64(key)
 	shard := c.getShard(hashedKey)
 	return shard.getKeyMetadataWithLock(hashedKey)
