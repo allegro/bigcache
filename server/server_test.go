@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -315,5 +316,16 @@ func TestCacheIndexHandlerMethodNotAllowed(t *testing.T) {
 	resp := rr.Result()
 	if resp.StatusCode != 405 {
 		t.Errorf("want: 405; got: %d", resp.StatusCode)
+	}
+}
+
+func TestClearCacheRejectsUnsupportedMethod(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, testBaseString+"/api/v1/cache/clear", nil)
+	rr := httptest.NewRecorder()
+
+	cacheClearHandler().ServeHTTP(rr, req)
+
+	if rr.Code != http.StatusMethodNotAllowed {
+		t.Errorf("want: %d; got: %d", http.StatusMethodNotAllowed, rr.Code)
 	}
 }

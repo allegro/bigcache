@@ -24,6 +24,10 @@ func cacheIndexHandler() http.Handler {
 
 func cacheClearHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
 		clearCache(w, r)
 	})
 }
