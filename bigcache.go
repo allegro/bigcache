@@ -71,6 +71,9 @@ func newBigCache(ctx context.Context, config Config, clock clock) (*BigCache, er
 	if config.HardMaxCacheSize < 0 {
 		return nil, errors.New("HardMaxCacheSize must be >= 0")
 	}
+	if config.LifeWindow < 0 {
+		return nil, errors.New("LifeWindow must be >= 0")
+	}
 
 	lifeWindowSeconds := uint64(config.LifeWindow.Seconds())
 	if config.CleanWindow > 0 && lifeWindowSeconds == 0 {

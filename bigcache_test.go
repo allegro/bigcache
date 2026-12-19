@@ -214,6 +214,10 @@ func TestNewBigcacheValidation(t *testing.T) {
 			cfg:  Config{Shards: 16, HardMaxCacheSize: -1},
 			want: "HardMaxCacheSize must be >= 0",
 		},
+		{
+			cfg:  Config{Shards: 16, LifeWindow: -time.Second},
+			want: "LifeWindow must be >= 0",
+		},
 	} {
 		t.Run(tc.want, func(t *testing.T) {
 			cache, error := New(context.Background(), tc.cfg)
