@@ -176,6 +176,47 @@ func TestAppendCollision(t *testing.T) {
 
 }
 
+func TestAppendBiggerThanMaxShardSizeRemovesEntry(t *testing.T) {
+	t.Parallel()
+
+	// given
+	cache, _ := New(context.Background(), Config{
+		Shards:             1,
+		LifeWindow:         5 * time.Second,
+		MaxEntriesInWindow: 1,
+		MaxEntrySize:       1,
+		HardMaxCacheSize:   1,
+	})
+	noError(t, cache.Append("key", blob('a', 1024*400)))
+
+	// when
+	err := cache.Append("key", blob('a', 1024*800))
+
+	// then
+	assertEqual(t, "entry is bigger than max shard size", err.Error())
+	_, err = cache.Get("key")
+	assertEqual(t, ErrEntryNotFound, err)
+	assertEqual(t, 0, cache.Len())
+
+	// when
+	noError(t, cache.Set("other", []byte("value")))
+
+	// then
+	_, err = cache.Get("key")
+	assertEqual(t, ErrEntryNotFound, err)
+	assertEqual(t, 1, cache.Len())
+
+	keys := 0
+	iterator := cache.Iterator()
+	for iterator.SetNext() {
+		entry, err := iterator.Value()
+		noError(t, err)
+		assertEqual(t, "other", entry.Key())
+		keys++
+	}
+	assertEqual(t, 1, keys)
+}
+
 func TestConstructCacheWithDefaultHasher(t *testing.T) {
 	t.Parallel()
 
