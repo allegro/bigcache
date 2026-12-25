@@ -379,6 +379,9 @@ func (s *cacheShard) resetStats() {
 	s.stats.delHits.Store(0)
 	s.stats.delMisses.Store(0)
 	s.stats.collisions.Store(0)
+	s.lock.Lock()
+	clear(s.hashmapStats)
+	s.lock.Unlock()
 }
 
 func (s *cacheShard) len() int {

@@ -950,6 +950,37 @@ func TestResetClearsKeyMetadata(t *testing.T) {
 	assertEqual(t, uint32(0), cache.KeyMetadata("key").RequestCount)
 }
 
+func TestResetStatsClearsKeyMetadata(t *testing.T) {
+	t.Parallel()
+
+	// given
+	cache, _ := New(context.Background(), Config{
+		Shards:             1,
+		LifeWindow:         time.Minute,
+		MaxEntriesInWindow: 1,
+		MaxEntrySize:       256,
+		StatsEnabled:       true,
+	})
+
+	cache.Set("key", []byte("value"))
+	for i := 0; i < 10; i++ {
+		_, err := cache.Get("key")
+		noError(t, err)
+	}
+	assertEqual(t, uint32(10), cache.KeyMetadata("key").RequestCount)
+
+	// when
+	cache.ResetStats()
+
+	// then stats are reset but the entry itself is retained
+	assertEqual(t, Stats{}, cache.Stats())
+	assertEqual(t, uint32(0), cache.KeyMetadata("key").RequestCount)
+	value, err := cache.Get("key")
+	noError(t, err)
+	assertEqual(t, "value", string(value))
+	assertEqual(t, uint32(1), cache.KeyMetadata("key").RequestCount)
+}
+
 func TestIterateOnResetCache(t *testing.T) {
 	t.Parallel()
 
