@@ -406,9 +406,21 @@ func (s *cacheShard) getStats() Stats {
 	return stats
 }
 
-func (s *cacheShard) getKeyMetadataWithLock(key uint64) Metadata {
+func (s *cacheShard) getKeyMetadataWithLock(key string, hashedKey uint64) Metadata {
 	s.lock.RLock()
-	c := s.hashmapStats[key]
+	itemIndex := s.hashmap[hashedKey]
+	if itemIndex == 0 {
+		s.lock.RUnlock()
+		return Metadata{}
+	}
+
+	wrappedEntry, err := s.entries.Get(int(itemIndex))
+	if err != nil || !compareKeyFromEntry(wrappedEntry, key) {
+		s.lock.RUnlock()
+		return Metadata{}
+	}
+
+	c := s.hashmapStats[hashedKey]
 	s.lock.RUnlock()
 	return Metadata{
 		RequestCount: c,
