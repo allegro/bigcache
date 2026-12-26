@@ -1822,3 +1822,27 @@ func BenchmarkGetIntoLargeEntry(b *testing.B) {
 		})
 	}
 }
+
+func TestKeyMetadataDoesNotCrossHashCollisions(t *testing.T) {
+	t.Parallel()
+
+	cache, err := New(context.Background(), Config{
+		Shards:             1,
+		LifeWindow:         time.Minute,
+		MaxEntriesInWindow: 1,
+		MaxEntrySize:       256,
+		StatsEnabled:       true,
+		Hasher:             hashStub(1),
+	})
+	noError(t, err)
+	defer cache.Close()
+
+	noError(t, cache.Set("first", []byte("value")))
+	for i := 0; i < 3; i++ {
+		_, err = cache.Get("first")
+		noError(t, err)
+	}
+
+	assertEqual(t, uint32(3), cache.KeyMetadata("first").RequestCount)
+	assertEqual(t, uint32(0), cache.KeyMetadata("second").RequestCount)
+}
