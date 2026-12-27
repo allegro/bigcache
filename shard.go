@@ -30,6 +30,10 @@ type cacheShard struct {
 	hashmapStats map[uint64]uint32
 	stats        shardStats
 	cleanEnabled bool
+
+	// A zero hash is valid for a custom Hasher, so track live zero-hash entries
+	// separately from tombstones created by replacement or delete.
+	zeroHashEntries map[uint64]struct{}
 }
 
 func (s *cacheShard) getWithInfo(key string, hashedKey uint64) (entry []byte, resp Response, err error) {
@@ -136,6 +140,7 @@ func (s *cacheShard) set(key string, hashedKey uint64, entry []byte) error {
 
 	if previousIndex := s.hashmap[hashedKey]; previousIndex != 0 {
 		if previousEntry, err := s.entries.Get(int(previousIndex)); err == nil {
+			s.unmarkZeroHashEntry(previousIndex)
 			resetHashFromEntry(previousEntry)
 			//remove hashkey
 			delete(s.hashmap, hashedKey)
@@ -153,6 +158,7 @@ func (s *cacheShard) set(key string, hashedKey uint64, entry []byte) error {
 	for {
 		if index, err := s.entries.Push(w); err == nil {
 			s.hashmap[hashedKey] = uint64(index)
+			s.markZeroHashEntry(uint64(index), hashedKey)
 			s.lock.Unlock()
 			return nil
 		}
@@ -177,6 +183,7 @@ func (s *cacheShard) addNewWithoutLock(key string, hashedKey uint64, entry []byt
 	for {
 		if index, err := s.entries.Push(w); err == nil {
 			s.hashmap[hashedKey] = uint64(index)
+			s.markZeroHashEntry(uint64(index), hashedKey)
 			return nil
 		}
 		if s.removeOldestEntry(NoSpace) != nil {
@@ -188,6 +195,7 @@ func (s *cacheShard) addNewWithoutLock(key string, hashedKey uint64, entry []byt
 func (s *cacheShard) setWrappedEntryWithoutLock(currentTimestamp uint64, w []byte, hashedKey uint64) error {
 	if previousIndex := s.hashmap[hashedKey]; previousIndex != 0 {
 		if previousEntry, err := s.entries.Get(int(previousIndex)); err == nil {
+			s.unmarkZeroHashEntry(previousIndex)
 			resetHashFromEntry(previousEntry)
 		}
 	}
@@ -201,6 +209,7 @@ func (s *cacheShard) setWrappedEntryWithoutLock(currentTimestamp uint64, w []byt
 	for {
 		if index, err := s.entries.Push(w); err == nil {
 			s.hashmap[hashedKey] = uint64(index)
+			s.markZeroHashEntry(uint64(index), hashedKey)
 			return nil
 		}
 		if s.removeOldestEntry(NoSpace) != nil {
@@ -280,6 +289,7 @@ func (s *cacheShard) del(hashedKey uint64) error {
 		if s.statsEnabled {
 			delete(s.hashmapStats, hashedKey)
 		}
+		s.unmarkZeroHashEntry(uint64(itemIndex))
 		resetHashFromEntry(wrappedEntry)
 	}
 	s.lock.Unlock()
@@ -343,12 +353,14 @@ func (s *cacheShard) copyHashedKeys() (keys []uint64, next int) {
 }
 
 func (s *cacheShard) removeOldestEntry(reason RemoveReason) error {
-	oldest, err := s.entries.Pop()
+	oldest, index, err := s.entries.PopWithIndex()
 	if err == nil {
 		hash := readHashFromEntry(oldest)
 		if hash == 0 {
-			// entry has been explicitly deleted with resetHashFromEntry, ignore
-			return nil
+			if _, live := s.zeroHashEntries[uint64(index)]; !live {
+				return nil
+			}
+			delete(s.zeroHashEntries, uint64(index))
 		}
 		delete(s.hashmap, hash)
 		s.onRemove(oldest, reason)
@@ -360,6 +372,20 @@ func (s *cacheShard) removeOldestEntry(reason RemoveReason) error {
 	return err
 }
 
+func (s *cacheShard) markZeroHashEntry(index uint64, hash uint64) {
+	if hash != 0 {
+		return
+	}
+	if s.zeroHashEntries == nil {
+		s.zeroHashEntries = make(map[uint64]struct{})
+	}
+	s.zeroHashEntries[index] = struct{}{}
+}
+
+func (s *cacheShard) unmarkZeroHashEntry(index uint64) {
+	delete(s.zeroHashEntries, index)
+}
+
 func (s *cacheShard) reset(config Config) {
 	var hashmapStatsCapacity int
 	if config.StatsEnabled {
@@ -368,6 +394,7 @@ func (s *cacheShard) reset(config Config) {
 	s.lock.Lock()
 	s.hashmap = make(map[uint64]uint64, config.initialShardSize())
 	s.hashmapStats = make(map[uint64]uint32, hashmapStatsCapacity)
+	s.zeroHashEntries = nil
 	s.entryBuffer = make([]byte, config.MaxEntrySize+headersSizeInBytes)
 	s.entries.Reset()
 	s.lock.Unlock()
