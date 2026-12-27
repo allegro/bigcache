@@ -136,6 +136,9 @@ func (s *cacheShard) set(key string, hashedKey uint64, entry []byte) error {
 
 	if previousIndex := s.hashmap[hashedKey]; previousIndex != 0 {
 		if previousEntry, err := s.entries.Get(int(previousIndex)); err == nil {
+			if s.statsEnabled && !compareKeyFromEntry(previousEntry, key) {
+				delete(s.hashmapStats, hashedKey)
+			}
 			resetHashFromEntry(previousEntry)
 			//remove hashkey
 			delete(s.hashmap, hashedKey)

@@ -1096,6 +1096,34 @@ func TestEntryBiggerThanMaxShardSizeError(t *testing.T) {
 	assertEqual(t, "entry is bigger than max shard size", err.Error())
 }
 
+func TestSetCollisionResetsKeyMetadata(t *testing.T) {
+	t.Parallel()
+
+	cache, err := New(context.Background(), Config{
+		Shards:             1,
+		LifeWindow:         time.Minute,
+		MaxEntriesInWindow: 1,
+		MaxEntrySize:       256,
+		StatsEnabled:       true,
+		Hasher:             hashStub(1),
+	})
+	noError(t, err)
+
+	noError(t, cache.Set("old", []byte("old value")))
+	for i := 0; i < 3; i++ {
+		_, err = cache.Get("old")
+		noError(t, err)
+	}
+
+	noError(t, cache.Set("new", []byte("new value")))
+	assertEqual(t, uint32(0), cache.KeyMetadata("old").RequestCount)
+	assertEqual(t, uint32(0), cache.KeyMetadata("new").RequestCount)
+
+	_, err = cache.Get("new")
+	noError(t, err)
+	assertEqual(t, uint32(1), cache.KeyMetadata("new").RequestCount)
+}
+
 func TestHashCollision(t *testing.T) {
 	t.Parallel()
 
