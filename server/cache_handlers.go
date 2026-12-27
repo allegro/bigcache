@@ -90,6 +90,11 @@ func putCacheHandler(w http.ResponseWriter, r *http.Request) {
 // delete cache objects.
 func deleteCacheHandler(w http.ResponseWriter, r *http.Request) {
 	target := r.URL.Path[len(cachePath):]
+	if target == "" {
+		w.WriteHeader(http.StatusNotFound)
+		log.Printf("%s not found.", target)
+		return
+	}
 	if err := cache.Delete(target); err != nil {
 		if strings.Contains((err).Error(), "not found") {
 			w.WriteHeader(http.StatusNotFound)
