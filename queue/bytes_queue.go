@@ -32,7 +32,7 @@ type BytesQueue struct {
 	count        int
 	rightMargin  int
 	headerBuffer []byte
-	verbose      bool
+	logf         func(string, ...interface{})
 }
 
 type queueError struct {
@@ -58,10 +58,18 @@ func getNeededSize(length int) int {
 	return length + header
 }
 
-// NewBytesQueue initialize new bytes queue.
-// capacity is used in bytes array allocation
-// When verbose flag is set then information about memory allocation are printed
+// NewBytesQueue creates a queue with the given capacity in bytes.
+// In verbose mode it reports allocations through the standard logger.
 func NewBytesQueue(capacity int, maxCapacity int, verbose bool) *BytesQueue {
+	if verbose {
+		return NewBytesQueueWithLogger(capacity, maxCapacity, log.Printf)
+	}
+	return NewBytesQueueWithLogger(capacity, maxCapacity, nil)
+}
+
+// NewBytesQueueWithLogger reports queue growth through logf.
+// A nil logf disables logging.
+func NewBytesQueueWithLogger(capacity int, maxCapacity int, logf func(string, ...interface{})) *BytesQueue {
 	return &BytesQueue{
 		array:        make([]byte, capacity),
 		capacity:     capacity,
@@ -70,7 +78,7 @@ func NewBytesQueue(capacity int, maxCapacity int, verbose bool) *BytesQueue {
 		tail:         leftMarginIndex,
 		head:         leftMarginIndex,
 		rightMargin:  leftMarginIndex,
-		verbose:      verbose,
+		logf:         logf,
 	}
 }
 
@@ -135,8 +143,8 @@ func (q *BytesQueue) allocateAdditionalMemory(minimum int) {
 
 	q.full = false
 
-	if q.verbose {
-		log.Printf("Allocated new queue in %s; Capacity: %d \n", time.Since(start), q.capacity)
+	if q.logf != nil {
+		q.logf("Allocated new queue in %s; Capacity: %d \n", time.Since(start), q.capacity)
 	}
 }
 

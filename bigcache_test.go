@@ -1096,6 +1096,25 @@ func TestEntryBiggerThanMaxShardSizeError(t *testing.T) {
 	assertEqual(t, "entry is bigger than max shard size", err.Error())
 }
 
+func TestQueueGrowthUsesConfiguredLogger(t *testing.T) {
+	t.Parallel()
+
+	for _, verbose := range []bool{true, false} {
+		logger := &mockedLogger{}
+		cache, err := New(context.Background(), Config{
+			Shards:       1,
+			MaxEntrySize: 1,
+			Verbose:      verbose,
+			Logger:       logger,
+		})
+		noError(t, err)
+
+		// The initial queue is too small to hold this entry.
+		noError(t, cache.Set("key", make([]byte, 128)))
+		assertEqual(t, verbose, strings.Contains(logger.lastFormat, "Allocated new queue"))
+	}
+}
+
 func TestHashCollision(t *testing.T) {
 	t.Parallel()
 

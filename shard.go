@@ -463,15 +463,20 @@ func initNewShard(config Config, callback onRemoveCallback, clock clock) *cacheS
 	if config.StatsEnabled {
 		hashmapStatsCapacity = config.initialShardSize()
 	}
+	logger := newLogger(config.Logger)
+	var logf func(string, ...interface{})
+	if config.Verbose {
+		logf = logger.Printf
+	}
 	return &cacheShard{
 		hashmap:      make(map[uint64]uint64, config.initialShardSize()),
 		hashmapStats: make(map[uint64]uint32, hashmapStatsCapacity),
-		entries:      *queue.NewBytesQueue(bytesQueueInitialCapacity, maximumShardSizeInBytes, config.Verbose),
+		entries:      *queue.NewBytesQueueWithLogger(bytesQueueInitialCapacity, maximumShardSizeInBytes, logf),
 		entryBuffer:  make([]byte, config.MaxEntrySize+headersSizeInBytes),
 		onRemove:     callback,
 
 		isVerbose:    config.Verbose,
-		logger:       newLogger(config.Logger),
+		logger:       logger,
 		clock:        clock,
 		lifeWindow:   uint64(config.LifeWindow.Seconds()),
 		statsEnabled: config.StatsEnabled,

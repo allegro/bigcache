@@ -18,7 +18,7 @@ type Config struct {
 	MaxEntrySize int
 	// StatsEnabled if true calculate the number of times a cached resource was requested.
 	StatsEnabled bool
-	// Verbose mode prints information about new memory allocation
+	// Verbose reports queue growth and hash collisions through Logger.
 	Verbose bool
 	// Hasher used to map between string keys and unsigned 64bit integers, by default fnv64 hashing is used.
 	Hasher Hasher
@@ -47,8 +47,7 @@ type Config struct {
 
 	onRemoveFilter int
 
-	// Logger is a logging interface and used in combination with `Verbose`
-	// Defaults to `DefaultLogger()`
+	// Logger receives verbose messages. It defaults to DefaultLogger().
 	Logger Logger
 }
 
