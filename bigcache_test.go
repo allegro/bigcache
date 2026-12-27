@@ -285,6 +285,39 @@ func TestTimingEviction(t *testing.T) {
 	assertEqual(t, ErrEntryNotFound, err)
 }
 
+func TestZeroHashEntriesAreEvicted(t *testing.T) {
+	t.Parallel()
+
+	clock := mockedClock{value: 0}
+	removed := make([]string, 0, 1)
+	config := Config{
+		Shards:             1,
+		LifeWindow:         time.Second,
+		MaxEntriesInWindow: 1,
+		MaxEntrySize:       64,
+		Hasher:             hashStub(0),
+		OnRemoveWithReason: func(key string, _ []byte, reason RemoveReason) {
+			if reason != Expired {
+				t.Errorf("unexpected remove reason: %v", reason)
+			}
+			removed = append(removed, key)
+		},
+	}
+	cache, err := newBigCache(context.Background(), config, &clock)
+	noError(t, err)
+
+	noError(t, cache.Set("first", []byte("one")))
+	noError(t, cache.Set("second", []byte("two")))
+
+	clock.set(2)
+	cache.cleanUp(uint64(clock.Epoch()))
+
+	assertEqual(t, 0, cache.Len())
+	_, err = cache.Get("second")
+	assertEqual(t, ErrEntryNotFound, err)
+	assertEqual(t, []string{"second"}, removed)
+}
+
 func TestTimingEvictionShouldEvictOnlyFromUpdatedShard(t *testing.T) {
 	t.Parallel()
 

@@ -162,9 +162,17 @@ func (q *BytesQueue) copy(data []byte, len int) {
 
 // Pop reads the oldest entry from queue and moves head pointer to the next one
 func (q *BytesQueue) Pop() ([]byte, error) {
-	data, blockSize, err := q.peek(q.head)
+	data, _, err := q.PopWithIndex()
+	return data, err
+}
+
+// PopWithIndex reads the oldest entry and returns its queue index before moving
+// the head pointer to the next entry.
+func (q *BytesQueue) PopWithIndex() ([]byte, int, error) {
+	index := q.head
+	data, blockSize, err := q.peek(index)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
 	q.head += blockSize
@@ -180,7 +188,7 @@ func (q *BytesQueue) Pop() ([]byte, error) {
 
 	q.full = false
 
-	return data, nil
+	return data, index, nil
 }
 
 // Peek reads the oldest entry from list without moving head pointer
