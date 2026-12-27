@@ -59,7 +59,7 @@ config := bigcache.Config {
 		// max entry size in bytes, used only in initial memory allocation
 		MaxEntrySize: 500,
 
-		// prints information about additional memory allocation
+		// report queue growth and hash collisions through Logger (defaults to bigcache.DefaultLogger())
 		Verbose: true,
 
 		// cache will not allocate more memory than this limit, value in MB
