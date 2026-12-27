@@ -140,6 +140,28 @@ func TestDeleteInvalidKey(t *testing.T) {
 	}
 }
 
+func TestDeleteEmptyKeyDoesNotDeleteStoredEmptyKey(t *testing.T) {
+	if err := cache.Set("", []byte("value")); err != nil {
+		t.Fatalf("can't set empty key for testing: %s", err)
+	}
+	t.Cleanup(func() {
+		_ = cache.Delete("")
+	})
+
+	req := httptest.NewRequest("DELETE", testBaseString+"/api/v1/cache/", nil)
+	rr := httptest.NewRecorder()
+
+	deleteCacheHandler(rr, req)
+	resp := rr.Result()
+	if resp.StatusCode != 404 {
+		t.Errorf("want: 404; got: %d", resp.StatusCode)
+	}
+
+	if value, err := cache.Get(""); err != nil || string(value) != "value" {
+		t.Errorf("empty key was deleted: value=%q, err=%v", value, err)
+	}
+}
+
 func TestDeleteKey(t *testing.T) {
 	t.Parallel()
 
