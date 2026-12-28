@@ -58,9 +58,9 @@ func getNeededSize(length int) int {
 	return length + header
 }
 
-// NewBytesQueue initialize new bytes queue.
+// NewBytesQueue initializes a new bytes queue.
 // capacity is used in bytes array allocation
-// When verbose flag is set then information about memory allocation are printed
+// When verbose flag is set then information about memory allocation is printed
 func NewBytesQueue(capacity int, maxCapacity int, verbose bool) *BytesQueue {
 	return &BytesQueue{
 		array:        make([]byte, capacity),
@@ -183,7 +183,7 @@ func (q *BytesQueue) Pop() ([]byte, error) {
 	return data, nil
 }
 
-// Peek reads the oldest entry from list without moving head pointer
+// Peek reads the oldest entry from the list without moving the head pointer
 func (q *BytesQueue) Peek() ([]byte, error) {
 	data, _, err := q.peek(q.head)
 	return data, err

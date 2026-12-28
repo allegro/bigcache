@@ -12,7 +12,7 @@ type Stats struct {
 	DelHits int64 `json:"delete_hits"`
 	// DelMisses is a number of not deleted keys
 	DelMisses int64 `json:"delete_misses"`
-	// Collisions is a number of happened key-collisions
+	// Collisions is a number of key-collisions that happened
 	Collisions int64 `json:"collisions"`
 }
 

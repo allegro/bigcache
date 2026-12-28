@@ -18,7 +18,7 @@ const ErrCannotRetrieveEntry = iteratorError("Could not retrieve entry from cach
 
 var emptyEntryInfo = EntryInfo{}
 
-// EntryInfo holds informations about entry in the cache
+// EntryInfo holds information about an entry in the cache
 type EntryInfo struct {
 	timestamp uint64
 	hash      uint64
