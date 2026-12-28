@@ -1,6 +1,6 @@
 # BigCache [![Build Status](https://github.com/allegro/bigcache/workflows/build/badge.svg)](https://github.com/allegro/bigcache/actions?query=workflow%3Abuild)&nbsp;[![Coverage Status](https://coveralls.io/repos/github/allegro/bigcache/badge.svg?branch=main)](https://coveralls.io/github/allegro/bigcache?branch=main)&nbsp;[![GoDoc](https://godoc.org/github.com/allegro/bigcache/v3?status.svg)](https://godoc.org/github.com/allegro/bigcache/v3)&nbsp;[![Go Report Card](https://goreportcard.com/badge/github.com/allegro/bigcache/v3)](https://goreportcard.com/report/github.com/allegro/bigcache/v3)
 
-Fast, concurrent, evicting in-memory cache written to keep big number of entries without impact on performance.
+Fast, concurrent, evicting in-memory cache written to keep a big number of entries without impact on performance.
 BigCache keeps entries on heap but omits GC for them. To achieve that, operations on byte slices take place,
 therefore entries (de)serialization in front of the cache will be needed in most use cases.
 
@@ -161,7 +161,7 @@ GC pause for freecache:  41.264651ms
 GC pause for map:  72.236853ms
 ```
 
-Test shows how long are the GC pauses for caches filled with 20mln of entries.
+Test shows how long the GC pauses are for caches filled with 20mln of entries.
 Bigcache and freecache have very similar GC pause time.
 
 ### Memory usage
@@ -180,7 +180,7 @@ because GC will only see single pointer to it.
 
 ### Collisions
 
-BigCache does not handle collisions. When new item is inserted and it's hash collides with previously stored item, new item overwrites previously stored value.
+BigCache does not handle collisions. When new item is inserted and its hash collides with previously stored item, new item overwrites previously stored value.
 
 ## Bigcache vs Freecache
 
@@ -189,7 +189,7 @@ Bigcache relies on `map[uint64]uint32`, freecache implements its own mapping bui
 slices to reduce number of pointers.
 
 Results from benchmark tests are presented above.
-One of the advantage of bigcache over freecache is that you don’t need to know
+One of the advantages of bigcache over freecache is that you don’t need to know
 the size of the cache in advance, because when bigcache is full,
 it can allocate additional memory for new entries instead of
 overwriting existing ones as freecache does currently.

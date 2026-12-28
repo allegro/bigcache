@@ -23,12 +23,12 @@ type Config struct {
 	// Hasher used to map between string keys and unsigned 64bit integers, by default fnv64 hashing is used.
 	Hasher Hasher
 	// HardMaxCacheSize is a limit for BytesQueue size in MB.
-	// It can protect application from consuming all available memory on machine, therefore from running OOM Killer.
+	// It can protect the application from consuming all available memory on the machine, therefore from running OOM Killer.
 	// Default value is 0 which means unlimited size. When the limit is higher than 0 and reached then
 	// the oldest entries are overridden for the new ones. The max memory consumption will be bigger than
-	// HardMaxCacheSize due to Shards' s additional memory. Every Shard consumes additional memory for map of keys
+	// HardMaxCacheSize due to Shards' additional memory. Every Shard consumes additional memory for map of keys
 	// and statistics (map[uint64]uint32) the size of this map is equal to number of entries in
-	// cache ~ 2×(64+32)×n bits + overhead or map itself.
+	// cache ~ 2×(64+32)×n bits + overhead of the map itself.
 	HardMaxCacheSize int
 	// OnRemove is a callback fired when the oldest entry is removed because of its expiration time or no space left
 	// for the new entry, or because delete was called.

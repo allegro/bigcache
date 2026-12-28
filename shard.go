@@ -298,7 +298,7 @@ func (s *cacheShard) onEvict(oldestEntry []byte, currentTimestamp uint64, evict 
 
 func (s *cacheShard) isExpired(oldestEntry []byte, currentTimestamp uint64) bool {
 	oldestTimestamp := readTimestampFromEntry(oldestEntry)
-	if currentTimestamp <= oldestTimestamp { // if currentTimestamp < oldestTimestamp, the result will out of uint64 limits;
+	if currentTimestamp <= oldestTimestamp { // if currentTimestamp < oldestTimestamp, the result will be out of uint64 limits;
 		return false
 	}
 	return currentTimestamp-oldestTimestamp >= s.lifeWindow

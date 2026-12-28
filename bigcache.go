@@ -11,7 +11,7 @@ const (
 	minimumEntriesInShard = 10 // Minimum number of entries in single shard
 )
 
-// BigCache is fast, concurrent, evicting cache created to keep big number of entries without impact on performance.
+// BigCache is a fast, concurrent, evicting cache created to keep a big number of entries without impact on performance.
 // It keeps entries on heap but omits GC for them. To achieve that, operations take place on byte arrays,
 // therefore entries (de)serialization in front of the cache will be needed in most use cases.
 type BigCache struct {
@@ -44,12 +44,12 @@ const (
 	Deleted
 )
 
-// New initialize new instance of BigCache
+// New initializes a new instance of BigCache
 func New(ctx context.Context, config Config) (*BigCache, error) {
 	return newBigCache(ctx, config, &systemClock{})
 }
 
-// NewBigCache initialize new instance of BigCache
+// NewBigCache initializes a new instance of BigCache
 //
 // Deprecated: NewBigCache is deprecated, please use New(ctx, config) instead,
 // New takes in context and can gracefully
