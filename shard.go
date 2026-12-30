@@ -142,11 +142,7 @@ func (s *cacheShard) set(key string, hashedKey uint64, entry []byte) error {
 		}
 	}
 
-	if !s.cleanEnabled {
-		if oldestEntry, err := s.entries.Peek(); err == nil {
-			s.onEvict(oldestEntry, currentTimestamp, s.removeOldestEntry)
-		}
-	}
+	s.evictOnWrite(currentTimestamp)
 
 	w := wrapEntry(currentTimestamp, hashedKey, key, entry, &s.entryBuffer)
 
@@ -166,11 +162,7 @@ func (s *cacheShard) set(key string, hashedKey uint64, entry []byte) error {
 func (s *cacheShard) addNewWithoutLock(key string, hashedKey uint64, entry []byte) error {
 	currentTimestamp := uint64(s.clock.Epoch())
 
-	if !s.cleanEnabled {
-		if oldestEntry, err := s.entries.Peek(); err == nil {
-			s.onEvict(oldestEntry, currentTimestamp, s.removeOldestEntry)
-		}
-	}
+	s.evictOnWrite(currentTimestamp)
 
 	w := wrapEntry(currentTimestamp, hashedKey, key, entry, &s.entryBuffer)
 
@@ -192,11 +184,7 @@ func (s *cacheShard) setWrappedEntryWithoutLock(currentTimestamp uint64, w []byt
 		}
 	}
 
-	if !s.cleanEnabled {
-		if oldestEntry, err := s.entries.Peek(); err == nil {
-			s.onEvict(oldestEntry, currentTimestamp, s.removeOldestEntry)
-		}
-	}
+	s.evictOnWrite(currentTimestamp)
 
 	for {
 		if index, err := s.entries.Push(w); err == nil {
@@ -286,6 +274,26 @@ func (s *cacheShard) del(hashedKey uint64) error {
 
 	s.delhit()
 	return nil
+}
+
+// Reclaim at most one invalidated entry per write. With a cleaner, leave
+// expiration to the ticker and skip the peek when every record is indexed.
+func (s *cacheShard) evictOnWrite(currentTimestamp uint64) {
+	if s.cleanEnabled && s.entries.Len() <= len(s.hashmap) {
+		return
+	}
+	oldest, err := s.entries.Peek()
+	if err != nil {
+		return
+	}
+	// A custom Hasher may return zero for a live key.
+	if readHashFromEntry(oldest) == 0 && s.hashmap[0] == 0 {
+		s.entries.Pop()
+		return
+	}
+	if !s.cleanEnabled {
+		s.onEvict(oldest, currentTimestamp, s.removeOldestEntry)
+	}
 }
 
 func (s *cacheShard) onEvict(oldestEntry []byte, currentTimestamp uint64, evict func(reason RemoveReason) error) bool {
