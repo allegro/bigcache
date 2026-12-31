@@ -130,9 +130,9 @@ func (s *cacheShard) set(key string, hashedKey uint64, entry []byte) error {
 	if len(key) > maxKeyLength {
 		return ErrKeyTooLong
 	}
-	currentTimestamp := uint64(s.clock.Epoch())
 
 	s.lock.Lock()
+	currentTimestamp := uint64(s.clock.Epoch())
 
 	if previousIndex := s.hashmap[hashedKey]; previousIndex != 0 {
 		if previousEntry, err := s.entries.Get(int(previousIndex)); err == nil {
